@@ -6,6 +6,30 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <AVFoundation/AVFoundation.h>
 
+/// Calculate the oriented size of a track after applying its preferred transform
+static CGSize LWOrientedSizeForTrack(AVAssetTrack *track) {
+    if (!track) { return CGSizeZero; }
+    CGSize natural = track.naturalSize;
+    CGAffineTransform t = track.preferredTransform;
+    CGFloat width = fabs(natural.width * t.a) + fabs(natural.height * t.c);
+    CGFloat height = fabs(natural.width * t.b) + fabs(natural.height * t.d);
+    return CGSizeMake(width, height);
+}
+
+/// Largest 9:16 portrait size that fits inside the given oriented size (avoids downscaling when the source is larger than 1080x1920)
+static CGSize LWLargestPortrait9x16Inside(CGSize orientedSize) {
+    if (orientedSize.width <= 0 || orientedSize.height <= 0) {
+        return CGSizeMake(1080, 1920);
+    }
+    CGFloat widthBasedOnHeight = orientedSize.height * 9.0 / 16.0;
+    if (widthBasedOnHeight <= orientedSize.width) {
+        return CGSizeMake(widthBasedOnHeight, orientedSize.height);
+    } else {
+        CGFloat heightBasedOnWidth = orientedSize.width * 16.0 / 9.0;
+        return CGSizeMake(orientedSize.width, heightBasedOnWidth);
+    }
+}
+
 /**
  * LivePhotoUtil
  * 
@@ -26,7 +50,13 @@
 + (void)convertVideo:(NSString*)path complete:(void(^)(BOOL, NSString*))complete;{
     // Initialize resources for Live Photo creation
     NSURL *metaURL = [NSBundle.mainBundle URLForResource:@"metadata" withExtension:@"mov"];
-    CGSize livePhotoSize = CGSizeMake(1080, 1920); // Standard Live Photo size
+    
+    // Calculate target render size: keep source resolution if it is already above 1080x1920, but always crop to 9:16
+    AVURLAsset *inputAsset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
+    AVAssetTrack *inputTrack = [[inputAsset tracksWithMediaType:AVMediaTypeVideo] firstObject];
+    CGSize orientedSize = LWOrientedSizeForTrack(inputTrack);
+    CGSize livePhotoSize = LWLargestPortrait9x16Inside(orientedSize);
+    
     CMTime livePhotoDuration = CMTimeMake(550, 600); // ~0.92 seconds - optimal for Live Photos
     NSString *assetIdentifier = NSUUID.UUID.UUIDString; // Generate unique identifier
     

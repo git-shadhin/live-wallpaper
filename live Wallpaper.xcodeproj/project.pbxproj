@@ -254,7 +254,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"live Wallpaper/Preview Content\"";
-				DEVELOPMENT_TEAM = PBG8283M6W;
+				DEVELOPMENT_TEAM = 58JQ8PZM3R;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "This app needs permission to save the created live wallpapers to your photo library.";
@@ -292,7 +292,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"live Wallpaper/Preview Content\"";
-				DEVELOPMENT_TEAM = PBG8283M6W;
+				DEVELOPMENT_TEAM = 58JQ8PZM3R;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "This app needs permission to save the created live wallpapers to your photo library.";

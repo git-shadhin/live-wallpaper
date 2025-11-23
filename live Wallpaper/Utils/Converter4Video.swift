@@ -330,16 +330,6 @@ import UIKit
                 return
             }
             
-            let originDegree = self.degressFromVideoFileWithURL(videoTrack: videoTrack)
-            if originDegree != 0 {
-                let tmpPath = NSSearchPathForDirectoriesInDomains(.cachesDirectory, .userDomainMask, true).first! + "/tmp.mp4"
-                try? FileManager.default.removeItem(atPath: tmpPath)
-                self.cleanTransformVideo(at: inputPath, outputPath: tmpPath) { success, error in
-                    self.rotateVideo(at: tmpPath, outputPath: outputPath, degree: originDegree, completion: completion)
-                }
-                return
-            }
-            
             let exportSession = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality)!
             exportSession.outputURL = outputURL
             exportSession.outputFileType = .mov
@@ -353,26 +343,8 @@ import UIKit
             instruction.timeRange = CMTimeRange(start: .zero, duration: asset.duration)
             
             let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: videoTrack)
-            
-            let preferredTransform = videoTrack.preferredTransform
-
-            let originalSize = CGSize(width: videoTrack.naturalSize.width, height: videoTrack.naturalSize.height)
-            let transformedSize = originalSize.applying(preferredTransform)
-            let absoluteSize = CGSize(width: abs(transformedSize.width), height: abs(transformedSize.height))
-            
-            let widthRatio = outputSize.width / absoluteSize.width
-            let heightRatio = outputSize.height / absoluteSize.height
-            let scaleFactor = min(widthRatio, heightRatio)
-
-            let newWidth = absoluteSize.width * scaleFactor
-            let newHeight = absoluteSize.height * scaleFactor
-
-            let translateX = (outputSize.width - newWidth) / 2
-            let translateY = (outputSize.height - newHeight) / 2
-
-            let translateTransform = CGAffineTransform(translationX: translateX, y: translateY).scaledBy(x: scaleFactor, y: scaleFactor)
-
-            layerInstruction.setTransform(translateTransform, at: .zero)
+            let transform = self.aspectFillTransform(for: videoTrack, targetSize: outputSize)
+            layerInstruction.setTransform(transform, at: .zero)
             
             instruction.layerInstructions = [layerInstruction]
             videoComposition.instructions = [instruction]
@@ -598,6 +570,24 @@ import UIKit
             }
             currentTime = nextTime
         }
+    }
+
+    /// Build an aspect-fill transform so the final render matches the requested size without black bars
+    private func aspectFillTransform(for track: AVAssetTrack, targetSize: CGSize) -> CGAffineTransform {
+        let preferredTransform = track.preferredTransform
+        let videoRect = CGRect(origin: .zero, size: track.naturalSize).applying(preferredTransform)
+        let orientedSize = CGSize(width: abs(videoRect.width), height: abs(videoRect.height))
+
+        let scale = max(targetSize.width / orientedSize.width, targetSize.height / orientedSize.height)
+        let scaledSize = CGSize(width: orientedSize.width * scale, height: orientedSize.height * scale)
+        let translateX = (targetSize.width - scaledSize.width) / 2.0
+        let translateY = (targetSize.height - scaledSize.height) / 2.0
+
+        let normalized = preferredTransform.translatedBy(x: -videoRect.origin.x, y: -videoRect.origin.y)
+
+        var finalTransform = normalized.concatenating(CGAffineTransform(scaleX: scale, y: scale))
+        finalTransform = finalTransform.concatenating(CGAffineTransform(translationX: translateX, y: translateY))
+        return finalTransform
     }
 
     @objc func createVideo(from image: UIImage, duration: CMTime, outputURL: URL, completion: @escaping (Bool) -> Void) {
